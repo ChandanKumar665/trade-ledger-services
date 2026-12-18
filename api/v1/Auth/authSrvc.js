@@ -3,15 +3,15 @@
  * This file has model function.
  */
 
-const status = require('../../../https_status');
-const { validateInputs, normalizePhone } = require('../../../utils');
-const User = require('../../../services/User');
-const firebaseAuth = require('../../../config/firebaseAdmin');
+const status = require('../../../https_status')
+const { validateInputs, normalizePhone } = require('../../../utils')
+const User = require('../../../services/User')
+const firebaseAuth = require('../../../config/firebaseAdmin')
 
 class AuthSrvc {
-  async login(req, res, callback) {
+  async login (req, res, callback) {
     let { phone, fbtoken } = req.body
-    const isDev = process.env.NODE_ENV === 'dev';
+    const isDev = process.env.NODE_ENV === 'dev'
     try {
       let response = {
         message: `User Found`,
@@ -20,7 +20,7 @@ class AuthSrvc {
       }
 
       const requiredInputs = {
-        phone,
+        phone
       }
       const { success, key } = await validateInputs(requiredInputs)
       if (!success) {
@@ -38,12 +38,12 @@ class AuthSrvc {
       }
       let decoded = ''
       if (!isDev) {
-        decoded = await firebaseAuth.verifyIdToken(fbtoken);
-        phone = decoded.phone_number;
+        decoded = await firebaseAuth.verifyIdToken(fbtoken)
+        phone = decoded.phone_number
       }
 
-      const user = new User();
-      const result = await user.search({ phone: normalizePhone(phone) });
+      const user = new User()
+      const result = await user.search({ phone: normalizePhone(phone) })
       if (!result?._id) {
         return callback({
           message: `User not found`,
@@ -52,15 +52,15 @@ class AuthSrvc {
         })
       }
       //create jwt token
-      const isProd = process.env.NODE_ENV === "production";
-      const token = await result.getJWTToken();
+      const isProd = process.env.NODE_ENV === 'production'
+      const token = await result.getJWTToken()
       res.cookie('__session', token, {
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: 'lax',
         secure: isProd,
         path: '/',
         maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
-      });
+      })
       callback({ ...response })
     } catch (error) {
       callback({
@@ -70,7 +70,7 @@ class AuthSrvc {
       })
     }
   }
-  async checkMe(req, res, callback) {
+  async checkMe (req, res, callback) {
     try {
       let response = {
         message: `User Found`,
@@ -86,7 +86,7 @@ class AuthSrvc {
       })
     }
   }
-  async signup(req, res, callback) {
+  async signup (req, res, callback) {
     const { name, phone, email, trading_exp } = req.body
     let statusCode = ''
     try {
@@ -97,7 +97,8 @@ class AuthSrvc {
       }
 
       const requiredInputs = {
-        name, phone
+        name,
+        phone
       }
       const { success, key } = await validateInputs(requiredInputs)
       if (!success) {
@@ -115,7 +116,12 @@ class AuthSrvc {
       }
 
       const user = new User()
-      const result = await user.create({ name, phone: normalizePhone(phone), email, trading_exp });
+      const result = await user.create({
+        name,
+        phone: normalizePhone(phone),
+        email,
+        trading_exp
+      })
       if (!result.success) {
         return callback({
           message: result.msg,
@@ -124,15 +130,15 @@ class AuthSrvc {
         })
       }
       //create jwt token
-      const isProd = process.env.NODE_ENV === "production";
-      const token = await result.getJWTToken();
+      const isProd = process.env.NODE_ENV === 'production'
+      const token = await result.data.getJWTToken()
       res.cookie('__session', token, {
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: 'lax',
         secure: isProd,
         path: '/',
         maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
-      });
+      })
       callback({ ...response, data: result.data })
     } catch (error) {
       callback({
@@ -142,7 +148,7 @@ class AuthSrvc {
       })
     }
   }
-  async logout(req, res, callback) {
+  async logout (req, res, callback) {
     let statusCode = ''
     try {
       let response = {
@@ -153,8 +159,8 @@ class AuthSrvc {
 
       res.clearCookie('__session', {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-      });
+        secure: process.env.NODE_ENV === 'production'
+      })
       callback({ ...response })
     } catch (error) {
       callback({
@@ -164,6 +170,5 @@ class AuthSrvc {
       })
     }
   }
-
 }
 module.exports = AuthSrvc
